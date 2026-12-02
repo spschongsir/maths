@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>魔法容量實驗室｜容量(二)互動遊戲</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Noto Sans TC', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+        body {
+            background: linear-gradient(160deg, #E0F2FE 0%, #F0F9FF 45%, #FEF3C7 100%);
+            min-height: 100dvh;
+            overflow-x: hidden;
+            color: #0F172A;
+        }
+
+        /* 擬真玻璃與廚房實驗室卡片 */
+        .lab-card {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(10px);
+            border: 2.5px solid #BAE6FD;
+            box-shadow: 0 12px 28px -6px rgba(14, 116, 144, 0.16), inset 0 2px 0 rgba(255, 255, 255, 0.9);
+        }
+
+        .lab-stage {
+            background: linear-gradient(180deg, #F8FAFC 0%, #E0F2FE 82%, #CBD5E1 82%, #94A3B8 100%);
+            border: 2px solid #7DD3FC;
+            box-shadow: inset 0 4px 12px rgba(2, 132, 199, 0.1);
+        }
+
+        /* 立體按鍵回饋 */
+        .btn-3d {
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+            box-shadow: 0 4px 0 #0369A1, 0 8px 16px rgba(3, 105, 161, 0.25);
+        }
+        .btn-3d:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #0369A1, 0 3px 6px rgba(3, 105, 161, 0.2);
+        }
+
+        .btn-amber {
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+            box-shadow: 0 4px 0 #B45309, 0 8px 16px rgba(180, 83, 9, 0.25);
+        }
+        .btn-amber:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #B45309, 0 3px 6px rgba(180, 83, 9, 0.2);
+        }
+
+        .btn-emerald {
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+            box-shadow: 0 4px 0 #047857, 0 8px 16px rgba(4, 120, 87, 0.25);
+        }
+        .btn-emerald:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #047857, 0 3px 6px rgba(4, 120, 87, 0.2);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+        @keyframes waterStream {
+            0% { stroke-dashoffset: 24; }
+            100% { stroke-dashoffset: 0; }
+        }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+        }
+        .animate-pop { animation: popIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        .animate-shake { animation: shake 0.35s ease-in-out; }
+        .animate-float { animation: floatSlow 3.2s ease-in-out infinite; }
+        .water-flow-line {
+            stroke-dasharray: 8 4;
+            animation: waterStream 0.45s linear infinite;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-between">
+
+    <!-- 全域 SVG 擬真玻璃與液體漸層定義 -->
+    <svg width="0" height="0" class="hidden" aria-hidden="true">
+        <defs>
+            <linearGradient id="glassReflect" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.72"/>
+                <stop offset="16%" stop-color="#E0F2FE" stop-opacity="0.22"/>
+                <stop offset="76%" stop-color="#BAE6FD" stop-opacity="0.12"/>
+                <stop offset="92%" stop-color="#FFFFFF" stop-opacity="0.6"/>
+                <stop offset="100%" stop-color="#94A3B8" stop-opacity="0.45"/>
+            </linearGradient>
+            <linearGradient id="waterBlueGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.82"/>
+                <stop offset="100%" stop-color="#0284C7" stop-opacity="0.92"/>
+            </linearGradient>
+            <linearGradient id="liquidGreenGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#A3E635" stop-opacity="0.88"/>
+                <stop offset="100%" stop-color="#4D7C0F" stop-opacity="0.95"/>
+            </linearGradient>
+            <linearGradient id="liquidAmberGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#FBBF24" stop-opacity="0.88"/>
+                <stop offset="100%" stop-color="#B45309" stop-opacity="0.95"/>
+            </linearGradient>
+            <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+                <feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.16"/>
+            </filter>
+        </defs>
+    </svg>
+
+    <!-- 頂部狀態列 -->
+    <header class="w-full max-w-xl px-3 pt-3 pb-1.5 flex items-center justify-between z-20">
+        <button id="homeBtn" onclick="goHome()" class="hidden bg-white hover:bg-sky-50 text-sky-800 font-black px-3.5 py-2 rounded-2xl shadow-sm border-2 border-sky-200 flex items-center gap-1.5 text-xs sm:text-sm active:scale-95 transition">
+            <span>🏠</span><span>主選單</span>
+        </button>
+
+        <div id="progressWrap" class="hidden flex-1 mx-2.5 bg-sky-100 rounded-full h-3.5 p-0.5 border border-sky-300 shadow-inner">
+            <div id="progressBar" class="bg-gradient-to-r from-sky-500 to-teal-400 h-full rounded-full transition-all duration-500" style="width: 25%"></div>
+        </div>
+
+        <div class="flex items-center gap-2 ml-auto">
+            <div class="bg-amber-50 border-2 border-amber-300 px-3 py-1 rounded-2xl flex items-center gap-1.5 shadow-sm">
+                <span class="text-base">⭐</span>
+                <span id="starDisplay" class="font-black text-amber-700 text-sm">0</span>
+            </div>
+            <button id="muteBtn" onclick="toggleMute()" class="bg-white border-2 border-sky-200 w-9 h-9 rounded-2xl flex items-center justify-center text-base shadow-sm active:scale-95 transition" aria-label="聲音開關">
+                🔊
+            </button>
+        </div>
+    </header>
+
+    <!-- 實驗室導師提示欄 -->
+    <div id="guideBanner" class="hidden w-full max-w-xl px-3 mb-2 z-10">
+        <div class="lab-card rounded-2xl p-2.5 flex items-center gap-2.5">
+            <div id="guideIcon" class="w-10 h-10 rounded-xl bg-sky-100 border border-sky-300 flex items-center justify-center text-2xl shrink-0">
+                🧪
+            </div>
+            <p id="guideText" class="text-xs sm:text-sm font-bold text-slate-800 leading-snug">
+                歡迎來到魔法容量實驗室！一起動手倒水與觀察量杯刻度吧！
+            </p>
+        </div>
+    </div>
+
+    <!-- 主互動舞台容器 -->
+    <main class="w-full max-w-xl flex-1 px-3 pb-5 flex flex-col justify-center">
+
+        <!-- ==================== 主畫面 ==================== -->
+        <section id="screen-home" class="flex flex-col items-center text-center animate-pop">
+            <div class="lab-card rounded-3xl p-5 w-full mb-3.5 relative overflow-hidden">
+                <div class="inline-flex items-center gap-1.5 bg-sky-100 text-sky-800 font-black text-xs px-3.5 py-1 rounded-full mb-2 border border-sky-300">
+                    <span>📐</span><span>小學數學科 • 容量（二）</span>
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mb-1">
+                    魔法容量實驗室
+                </h1>
+                <p class="text-slate-600 text-xs sm:text-sm font-bold mb-3">
+                    自訂單位倒水比較 • 容器代換 • 毫升 (ml) 量杯量度
+                </p>
+
+                <!-- 封面擬真量杯與水壺插畫 -->
+                <div class="w-44 h-36 mx-auto my-1 rounded-2xl bg-gradient-to-b from-sky-50 to-sky-100 border-2 border-sky-200 flex items-center justify-center p-2 animate-float">
+                    <svg viewBox="0 0 220 150" class="w-full h-full" filter="url(#softShadow)">
+                        <!-- 左側玻璃量杯 -->
+                        <g transform="translate(26, 18)">
+                            <path d="M12 10 L18 105 Q18 112 26 112 L66 112 Q74 112 74 105 L80 10 L88 4 L12 4 Z" fill="#FFFFFF" fill-opacity="0.4"/>
+                            <path d="M16 52 L18 105 Q18 110 26 110 L66 110 Q74 110 74 105 L76 52 Z" fill="url(#liquidGreenGrad)"/>
+                            <ellipse cx="46" cy="52" rx="30" ry="4.5" fill="#BEF264"/>
+                            <path d="M12 10 L18 105 Q18 112 26 112 L66 112 Q74 112 74 105 L80 10" fill="url(#glassReflect)" stroke="#475569" stroke-width="2.5" stroke-linejoin="round"/>
+                            <line x1="26" y1="30" x2="40" y2="30" stroke="#1E293B" stroke-width="2"/>
+                            <line x1="26" y1="52" x2="44" y2="52" stroke="#1E293B" stroke-width="2"/>
+                            <line x1="26" y1="74" x2="40" y2="74" stroke="#1E293B" stroke-width="2"/>
+                            <line x1="26" y1="96" x2="44" y2="96" stroke="#1E293B" stroke-width="2"/>
+                            <text x="47" y="34" font-size="9" font-weight="bold" fill="#0F172A">100ml</text>
+                            <text x="47" y="56" font-size="9" font-weight="bold" fill="#0F172A">60ml</text>
+                        </g>
+                        <!-- 右側透明水杯組 -->
+                        <g transform="translate(124, 48)">
+                            <path d="M8 10 L14 75 Q14 82 22 82 L50 82 Q58 82 58 75 L64 10 Z" fill="#FFFFFF" fill-opacity="0.5"/>
+                            <path d="M11 36 L14 75 Q14 80 22 80 L50 80 Q58 80 58 75 L61 36 Z" fill="url(#waterBlueGrad)"/>
+                            <ellipse cx="36" cy="36" rx="25" ry="4" fill="#7DD3FC"/>
+                            <path d="M8 10 L14 75 Q14 82 22 82 L50 82 Q58 82 58 75 L64 10" fill="url(#glassReflect)" stroke="#0284C7" stroke-width="2.2"/>
+                            <ellipse cx="36" cy="10" rx="28" ry="4.5" fill="none" stroke="#0284C7" stroke-width="2.2"/>
+                        </g>
+                    </svg>
+                </div>
+
+                <button onclick="startGame()" class="btn-3d w-full bg-gradient-to-b from-sky-500 to-sky-700 text-white font-black text-lg py-3.5 rounded-2xl mt-2.5 flex items-center justify-center gap-2 tracking-wide">
+                    <span>🚀</span><span>開始闖關實驗</span>
+                </button>
+            </div>
+
+            <!-- 四大關卡快速選單 -->
+            <div class="grid grid-cols-2 gap-2.5 w-full">
+                <button onclick="startLevel(1)" class="lab-card p-3 rounded-2xl text-left active:scale-95 transition flex items-center gap-2.5">
+                    <span class="text-xl bg-sky-100 w-10 h-10 rounded-xl flex items-center justify-center border border-sky-300 shrink-0">🫗</span>
+                    <div>
+                        <div class="text-[11px] font-black text-sky-600">關卡一</div>
+                        <div class="text-xs sm:text-sm font-black text-slate-800">自訂單位倒水 lab</div>
+                    </div>
+                </button>
+                <button onclick="startLevel(2)" class="lab-card p-3 rounded-2xl text-left active:scale-95 transition flex items-center gap-2.5">
+                    <span class="text-xl bg-amber-100 w-10 h-10 rounded-xl flex items-center justify-center border border-amber-300 shrink-0">🔄</span>
+                    <div>
+                        <div class="text-[11px] font-black text-amber-600">關卡二</div>
+                        <div class="text-xs sm:text-sm font-black text-slate-800">容器等量代換</div>
+                    </div>
+                </button>
+                <button onclick="startLevel(3)" class="lab-card p-3 rounded-2xl text-left active:scale-95 transition flex items-center gap-2.5">
+                    <span class="text-xl bg-emerald-100 w-10 h-10 rounded-xl flex items-center justify-center border border-emerald-300 shrink-0">🧪</span>
+                    <div>
+                        <div class="text-[11px] font-black text-emerald-600">關卡三</div>
+                        <div class="text-xs sm:text-sm font-black text-slate-800">魔法量杯調配師</div>
+                    </div>
+                </button>
+                <button onclick="startLevel(4)" class="lab-card p-3 rounded-2xl text-left active:scale-95 transition flex items-center gap-2.5">
+                    <span class="text-xl bg-purple-100 w-10 h-10 rounded-xl flex items-center justify-center border border-purple-300 shrink-0">⚡</span>
+                    <div>
+                        <div class="text-[11px] font-black text-purple-600">關卡四</div>
+                        <div class="text-xs sm:text-sm font-black text-slate-800">容量快問快答</div>
+                    </div>
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== 關卡一：自訂單位倒水實驗室 ==================== -->
+        <section id="screen-level1" class="hidden flex flex-col gap-2.5 animate-pop">
+            <div class="lab-card rounded-3xl p-4">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="bg-sky-100 text-sky-800 border border-sky-300 font-black text-xs px-3 py-1 rounded-full">關卡 1/4：自訂單位量度容量</span>
+                    <span id="l1-subBadge" class="text-xs font-black text-sky-700 bg-sky-50 px-2.5 py-1 rounded-lg border border-sky-200">實驗 1 / 3</span>
+                </div>
+
+                <!-- 子任務 1 & 2：倒水並排列/比較容量 -->
+                <div id="l1-pouringMode">
+                    <div id="l1-stage" class="lab-stage rounded-2xl p-3 mb-2.5 flex flex-col justify-between min-h-[260px]">
+                        <!-- 容器展示與倒水按鈕列 -->
+                        <div id="l1-containersRow" class="grid grid-cols-3 gap-2 items-end pt-1">
+                            <!-- 動態生成容器 A, B, C 或 P, Q, R -->
+                        </div>
+
+                        <!-- 當前倒水進度與量度杯顯示區 -->
+                        <div class="bg-white/95 rounded-xl p-2.5 border border-sky-200 mt-2 shadow-sm">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span id="l1-activeLabel" class="text-xs font-black text-slate-700">👆 點選上方容器，再按「倒滿一杯水」量度！</span>
+                                <span id="l1-cupCounter" class="text-xs font-black text-sky-700 bg-sky-100 px-2 py-0.5 rounded-full">0 杯</span>
+                            </div>
+                            <div id="l1-cupsGrid" class="flex flex-wrap gap-1.5 min-h-[34px] items-center justify-center bg-slate-50 rounded-lg p-1.5 border border-slate-200">
+                                <span class="text-[11px] text-slate-400 font-bold">這裡會顯示倒出的水杯數量</span>
+                            </div>
+                            <button id="l1-pourBtn" onclick="pourOneUnit()" class="btn-3d w-full bg-gradient-to-b from-sky-500 to-sky-700 text-white font-black text-sm py-2.5 rounded-xl mt-2 flex items-center justify-center gap-1.5">
+                                <span>🫗</span><span>倒出一杯水來量度！</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 排序作答區 (量度完所有容器後解鎖) -->
+                    <div id="l1-answerBox" class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3">
+                        <p id="l1-questionPrompt" class="text-xs sm:text-sm font-black text-slate-800 mb-2 text-center">
+                            把以上容器依容量【由小至大】排列（點擊依序填入）：
+                        </p>
+                        <div id="l1-orderSlots" class="flex items-center justify-center gap-2 mb-2.5">
+                            <!-- 動態生成排列格 -->
+                        </div>
+                        <div id="l1-choiceBtns" class="flex justify-center gap-2.5">
+                            <!-- 動態生成選項按鈕 -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 子任務 3：偵探陷阱題（不同大小自訂單位不能直接比較 - 工作紙第2、3頁） -->
+                <div id="l1-detectiveMode" class="hidden">
+                    <div class="lab-stage rounded-2xl p-3 mb-2.5">
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <!-- 飲品 A：4 個藍色小玻璃杯 -->
+                            <div class="bg-white/95 rounded-2xl p-2.5 border-2 border-sky-300 flex flex-col items-center shadow-sm">
+                                <span class="text-xs font-black text-sky-800 bg-sky-100 px-2.5 py-0.5 rounded-full mb-1">飲品 A（鮮奶盒）</span>
+                                <svg viewBox="0 0 110 85" class="w-24 h-20">
+                                    <rect x="35" y="14" width="40" height="62" rx="4" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.5"/>
+                                    <polygon points="35,14 55,4 75,14" fill="#7DD3FC" stroke="#0284C7" stroke-width="2"/>
+                                    <text x="55" y="50" font-size="16" font-weight="900" fill="#0369A1" text-anchor="middle">A</text>
+                                </svg>
+                                <div class="text-[11px] font-black text-slate-700 mt-1">可注滿 <span class="text-sky-600 text-sm">4</span> 個小水杯</div>
+                                <div class="flex gap-1 mt-1">
+                                    <span class="inline-block w-4 h-5 rounded-b bg-sky-400 border border-sky-700"></span>
+                                    <span class="inline-block w-4 h-5 rounded-b bg-sky-400 border border-sky-700"></span>
+                                    <span class="inline-block w-4 h-5 rounded-b bg-sky-400 border border-sky-700"></span>
+                                    <span class="inline-block w-4 h-5 rounded-b bg-sky-400 border border-sky-700"></span>
+                                </div>
+                            </div>
+
+                            <!-- 飲品 B：5 個粉紅大杯子 -->
+                            <div class="bg-white/95 rounded-2xl p-2.5 border-2 border-pink-300 flex flex-col items-center shadow-sm">
+                                <span class="text-xs font-black text-pink-800 bg-pink-100 px-2.5 py-0.5 rounded-full mb-1">飲品 B（果汁盒）</span>
+                                <svg viewBox="0 0 110 85" class="w-24 h-20">
+                                    <rect x="38" y="10" width="34" height="66" rx="5" fill="#FCE7F3" stroke="#DB2777" stroke-width="2.5"/>
+                                    <circle cx="55" cy="10" r="5" fill="#F472B6"/>
+                                    <text x="55" y="50" font-size="16" font-weight="900" fill="#BE185D" text-anchor="middle">B</text>
+                                </svg>
+                                <div class="text-[11px] font-black text-slate-700 mt-1">可注滿 <span class="text-pink-600 text-sm">5</span> 個大水杯</div>
+                                <div class="flex gap-1 mt-1">
+                                    <span class="inline-block w-5 h-7 rounded-b bg-pink-400 border border-pink-700"></span>
+                                    <span class="inline-block w-5 h-7 rounded-b bg-pink-400 border border-pink-700"></span>
+                                    <span class="inline-block w-5 h-7 rounded-b bg-pink-400 border border-pink-700"></span>
+                                    <span class="inline-block w-5 h-7 rounded-b bg-pink-400 border border-pink-700"></span>
+                                    <span class="inline-block w-5 h-7 rounded-b bg-pink-400 border border-pink-700"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="l1-detectiveQBox" class="bg-white border-2 border-sky-200 rounded-2xl p-3 space-y-2">
+                        <p id="l1-detectivePrompt" class="text-xs sm:text-sm font-black text-slate-900">
+                            偵探問題 1：如果只看杯子數量，我們【可以 / 不可以】直接比較 A 和 B 的容量？為甚麼？
+                        </p>
+                        <div id="l1-detectiveOptions" class="flex flex-col gap-2"></div>
+                    </div>
+                </div>
+
+                <button id="l1-nextLevelBtn" onclick="startLevel(2)" class="hidden btn-emerald w-full bg-gradient-to-b from-emerald-500 to-emerald-700 text-white font-black text-base py-3.5 rounded-2xl mt-3">
+                    完成關卡一！進入容器等量代換 🔄 ➡️
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== 關卡二：容器等量代換大挑戰 ==================== -->
+        <section id="screen-level2" class="hidden flex flex-col gap-2.5 animate-pop">
+            <div class="lab-card rounded-3xl p-4">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="bg-amber-100 text-amber-800 border border-amber-300 font-black text-xs px-3 py-1 rounded-full">關卡 2/4：容器等量代換（工作紙第5頁）</span>
+                    <span id="l2-stepTag" class="text-xs font-black text-amber-700">推理解謎</span>
+                </div>
+
+                <!-- 已知線索圖示板（工作紙第5頁原題圖解） -->
+                <div class="bg-amber-50/90 border-2 border-amber-300 rounded-2xl p-2.5 mb-2.5 space-y-2">
+                    <div class="text-xs font-black text-amber-900 text-center border-b border-amber-200 pb-1">
+                        📋 實驗室已知容量關係線索
+                    </div>
+                    <!-- 線索 1：1 瓶 = 4 杯 -->
+                    <div class="flex items-center justify-between bg-white px-3 py-1.5 rounded-xl border border-amber-200">
+                        <div class="flex items-center gap-1.5 font-black text-xs text-slate-800">
+                            <span class="text-lg">🍾</span><span>1 個水瓶</span>
+                        </div>
+                        <span class="font-black text-amber-600 text-xs">可注滿 ➔</span>
+                        <div class="flex items-center gap-1 text-base" title="4個水杯">
+                            <span>☕☕☕☕</span><span class="text-xs font-black text-sky-700">(4杯)</span>
+                        </div>
+                    </div>
+                    <!-- 線索 2：1 罐 = 8 杯 -->
+                    <div class="flex items-center justify-between bg-white px-3 py-1.5 rounded-xl border border-amber-200">
+                        <div class="flex items-center gap-1.5 font-black text-xs text-slate-800">
+                            <span class="text-lg">🥫</span><span>1 個鐵罐</span>
+                        </div>
+                        <span class="font-black text-amber-600 text-xs">可注滿 ➔</span>
+                        <div class="flex items-center gap-1 text-sm" title="8個水杯">
+                            <span>☕☕☕☕☕☕☕☕</span><span class="text-xs font-black text-sky-700">(8杯)</span>
+                        </div>
+                    </div>
+                    <!-- 線索 3：1 鍋 = 4 瓶 -->
+                    <div class="flex items-center justify-between bg-white px-3 py-1.5 rounded-xl border border-amber-200">
+                        <div class="flex items-center gap-1.5 font-black text-xs text-slate-800">
+                            <span class="text-lg">🍲</span><span>1 個大鍋</span>
+                        </div>
+                        <span class="font-black text-amber-600 text-xs">可注滿 ➔</span>
+                        <div class="flex items-center gap-1 text-base">
+                            <span>🍾🍾🍾🍾</span><span class="text-xs font-black text-emerald-700">(4瓶)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 互動代換驗證舞台 -->
+                <div class="lab-stage rounded-2xl p-3 mb-2.5 text-center">
+                    <p class="text-xs sm:text-sm font-black text-slate-900 mb-2">
+                        🎯 終極問題：盛滿水的 <span class="text-amber-700 text-base">1 個大鍋 (🍲)</span>，共可注滿多少個 <span class="text-sky-700 text-base">鐵罐 (🥫)</span>？
+                    </p>
+
+                    <!-- 互動點按拆解換算區 -->
+                    <div class="bg-white/95 rounded-xl p-2.5 border border-sky-200 mb-2.5">
+                        <div class="text-[11px] font-bold text-slate-600 mb-1.5">
+                            💡 點擊下方水瓶，把 4 個水瓶的水倒進鐵罐裡看看（每 2 瓶 = 8 杯 = 1 罐）：
+                        </div>
+                        <div id="l2-bottlesRow" class="flex justify-center gap-3 mb-2">
+                            <button onclick="convertBottle(0, this)" class="l2-bottle-btn bg-sky-100 border-2 border-sky-400 rounded-xl px-3 py-2 flex flex-col items-center active:scale-95 transition">
+                                <span class="text-2xl">🍾</span>
+                                <span class="text-[10px] font-black text-sky-800">4杯水</span>
+                            </button>
+                            <button onclick="convertBottle(1, this)" class="l2-bottle-btn bg-sky-100 border-2 border-sky-400 rounded-xl px-3 py-2 flex flex-col items-center active:scale-95 transition">
+                                <span class="text-2xl">🍾</span>
+                                <span class="text-[10px] font-black text-sky-800">4杯水</span>
+                            </button>
+                            <button onclick="convertBottle(2, this)" class="l2-bottle-btn bg-sky-100 border-2 border-sky-400 rounded-xl px-3 py-2 flex flex-col items-center active:scale-95 transition">
+                                <span class="text-2xl">🍾</span>
+                                <span class="text-[10px] font-black text-sky-800">4杯水</span>
+                            </button>
+                            <button onclick="convertBottle(3, this)" class="l2-bottle-btn bg-sky-100 border-2 border-sky-400 rounded-xl px-3 py-2 flex flex-col items-center active:scale-95 transition">
+                                <span class="text-2xl">🍾</span>
+                                <span class="text-[10px] font-black text-sky-800">4杯水</span>
+                            </button>
+                        </div>
+
+                        <div class="flex items-center justify-center gap-4 pt-1 border-t border-slate-100">
+                            <div class="text-xs font-black text-slate-700">
+                                已倒出：<span id="l2-cupSum" class="text-sky-600 text-sm">0</span> / 16 杯水
+                            </div>
+                            <div class="text-xs font-black text-slate-700">
+                                注滿鐵罐：<span id="l2-canDisplay" class="text-base">⬜ ⬜</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 選擇最終答案 -->
+                    <div class="grid grid-cols-4 gap-2">
+                        <button onclick="checkLevel2Answer(1, this)" class="bg-white hover:bg-amber-50 border-2 border-slate-300 font-black py-2.5 rounded-xl text-sm shadow-sm active:scale-95 transition">1 個</button>
+                        <button onclick="checkLevel2Answer(2, this)" class="bg-white hover:bg-amber-50 border-2 border-slate-300 font-black py-2.5 rounded-xl text-sm shadow-sm active:scale-95 transition">2 個</button>
+                        <button onclick="checkLevel2Answer(3, this)" class="bg-white hover:bg-amber-50 border-2 border-slate-300 font-black py-2.5 rounded-xl text-sm shadow-sm active:scale-95 transition">3 個</button>
+                        <button onclick="checkLevel2Answer(4, this)" class="bg-white hover:bg-amber-50 border-2 border-slate-300 font-black py-2.5 rounded-xl text-sm shadow-sm active:scale-95 transition">4 個</button>
+                    </div>
+                </div>
+
+                <div id="l2-explainBox" class="hidden bg-emerald-50 border-2 border-emerald-400 rounded-2xl p-3 text-xs font-bold text-emerald-900 animate-pop">
+                    ✅ <strong>完美推理！</strong> 1 個大鍋 = 4 瓶水 = 16 杯水；因為 1 個鐵罐裝 8 杯水，所以 16 ÷ 8 = <strong>2 個鐵罐</strong>！
+                    <button onclick="startLevel(3)" class="btn-3d w-full bg-gradient-to-b from-sky-500 to-sky-700 text-white font-black text-sm py-3 rounded-xl mt-2.5">
+                        進入關卡三：魔法量杯調配師 (ml) 🧪 ➡️
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 關卡三：魔法量杯調配師（讀取與注水 ml） ==================== -->
+        <section id="screen-level3" class="hidden flex flex-col gap-2.5 animate-pop">
+            <div class="lab-card rounded-3xl p-4">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="bg-emerald-100 text-emerald-800 border border-emerald-300 font-black text-xs px-3 py-1 rounded-full">關卡 3/4：毫升 (ml) 量杯量度</span>
+                    <span id="l3-progressTag" class="text-xs font-black text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">量杯 1 / 5</span>
+                </div>
+
+                <!-- 擬真量杯展示與放大鏡半月液面特寫 -->
+                <div class="lab-stage rounded-2xl p-3 mb-2.5 relative flex items-center justify-around">
+                    <!-- 主擬真量杯 SVG -->
+                    <div id="l3-beakerContainer" class="w-44 h-60 flex items-center justify-center">
+                        <!-- 動態渲染不同規格量杯 (100ml, 400ml, 50ml, 600ml, 1000ml) -->
+                    </div>
+
+                    <!-- 右側放大鏡觀察提示卡 -->
+                    <div class="flex flex-col items-center gap-2 max-w-[145px]">
+                        <div class="bg-white/95 border-2 border-sky-300 rounded-2xl p-2.5 text-center shadow-sm">
+                            <div class="text-[11px] font-black text-sky-700 mb-0.5">🔍 刻度觀察提示</div>
+                            <p id="l3-scaleHint" class="text-[11px] font-bold text-slate-700 leading-snug">
+                                最大刻度 100ml，每一小格代表 10ml。
+                            </p>
+                        </div>
+
+                        <!-- 模式切換提示：讀刻度 vs 按住注水 -->
+                        <div id="l3-modeBadge" class="bg-amber-100 border border-amber-300 text-amber-900 font-black text-[11px] px-2.5 py-1 rounded-full text-center">
+                            步驟 1：讀取液體容量
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 步驟 1 作答區：四選一讀取 ml -->
+                <div id="l3-readControls">
+                    <p class="text-xs sm:text-sm font-black text-center text-slate-800 mb-2">
+                        請寫出量杯內液體的容量是多少毫升（ml）？
+                    </p>
+                    <div id="l3-readOptions" class="grid grid-cols-2 gap-2.5">
+                        <!-- 動態生成選項 -->
+                    </div>
+                </div>
+
+                <!-- 步驟 2 互動區：按住注水按鈕調配指定 ml -->
+                <div id="l3-pourControls" class="hidden text-center">
+                    <p id="l3-pourTargetPrompt" class="text-xs sm:text-sm font-black text-slate-900 mb-2">
+                        🎯 調配任務：請按住下方按鈕，將液體精準注入到 <span class="text-emerald-700 text-base">70 ml</span>！
+                    </p>
+                    <div class="flex gap-2.5">
+                        <button id="l3-holdPourBtn"
+                            onpointerdown="startBeakerPour(event)"
+                            onpointerup="stopBeakerPour()"
+                            onpointerleave="stopBeakerPour()"
+                            onpointercancel="stopBeakerPour()"
+                            class="btn-emerald flex-1 bg-gradient-to-b from-emerald-500 to-emerald-700 text-white font-black py-3.5 rounded-2xl text-base flex items-center justify-center gap-2 select-none">
+                            <span>💧</span><span>按住不放注水</span>
+                        </button>
+                        <button onclick="resetPourBeaker()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-black px-4 py-3.5 rounded-2xl text-xs active:scale-95 transition">
+                            倒空重來
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 關卡四：容量快問快答大考驗 ==================== -->
+        <section id="screen-level4" class="hidden flex flex-col gap-2.5 animate-pop">
+            <div class="lab-card rounded-3xl p-4">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="bg-purple-100 text-purple-800 border border-purple-300 font-black text-xs px-3 py-1 rounded-full">關卡 4/4：容量快問快答大考驗</span>
+                    <div class="flex items-center gap-2">
+                        <span id="l4-combo" class="hidden bg-amber-100 text-amber-800 font-black text-xs px-2 py-0.5 rounded-full border border-amber-300">🔥 連勝 x2</span>
+                        <span id="l4-qTag" class="text-xs font-black text-purple-800">第 1 / 6 題</span>
+                    </div>
+                </div>
+
+                <!-- 計時進度條 -->
+                <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden mb-2.5 border border-slate-300">
+                    <div id="l4-timerBar" class="h-full bg-gradient-to-r from-purple-500 to-pink-500 transition-all duration-100" style="width: 100%"></div>
+                </div>
+
+                <!-- 題目視覺展示舞台 -->
+                <div class="lab-stage rounded-2xl p-3 mb-2.5 flex flex-col items-center justify-center min-h-[185px] text-center">
+                    <div id="l4-visual" class="mb-1.5 flex items-center justify-center">
+                        <!-- 動態渲染量杯或容器比較圖 -->
+                    </div>
+                    <h3 id="l4-questionText" class="text-sm sm:text-base font-black text-slate-900">
+                        題目載入中...
+                    </h3>
+                </div>
+
+                <!-- 四選一快答按鈕 -->
+                <div id="l4-options" class="grid grid-cols-2 gap-2.5">
+                    <!-- 動態生成 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 破關結算榮譽畫面 ==================== -->
+        <section id="screen-victory" class="hidden flex flex-col items-center text-center animate-pop">
+            <div class="lab-card rounded-3xl p-5 w-full relative overflow-hidden">
+                <div class="w-20 h-20 mx-auto mb-2 rounded-full bg-gradient-to-b from-amber-200 to-amber-500 border-4 border-amber-600 flex items-center justify-center text-4xl shadow-lg animate-float">
+                    🏆
+                </div>
+                <div class="text-xs font-black text-amber-700 tracking-wider mb-0.5">小學數學科 • 容量（二）</div>
+                <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-1">首席容量實驗大師！</h2>
+                <p class="text-xs sm:text-sm font-bold text-slate-600 mb-3">
+                    你已經完全掌握自訂單位比較、容器代換與毫升 (ml) 量杯讀數！
+                </p>
+
+                <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl py-2.5 px-5 inline-flex items-center gap-2 mb-4 shadow-sm">
+                    <span class="text-2xl">⭐</span>
+                    <span class="font-black text-amber-800 text-base">總獲得星星：<span id="finalStarCount" class="text-xl">0</span> 顆</span>
+                </div>
+
+                <!-- 重點知識總結卡片 -->
+                <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3.5 text-left space-y-2 mb-4">
+                    <div class="text-xs font-black text-sky-900 text-center pb-1 border-b border-sky-200">
+                        📚 本單元三大必勝秘訣
+                    </div>
+                    <div class="text-xs font-bold text-slate-800 flex items-start gap-2">
+                        <span>1️⃣</span>
+                        <span><strong>自訂單位比較：</strong>必須使用<strong>容量相同</strong>的杯子或碗，才能直接比較容器容量大小。</span>
+                    </div>
+                    <div class="text-xs font-bold text-slate-800 flex items-start gap-2">
+                        <span>2️⃣</span>
+                        <span><strong>容器等量代換：</strong>善用共同的小單位（例如杯數）作橋樑進行換算。</span>
+                    </div>
+                    <div class="text-xs font-bold text-slate-800 flex items-start gap-2">
+                        <span>3️⃣</span>
+                        <span><strong>讀取量杯刻度：</strong>先看最大刻度，再數清一大格分成幾小格，平視液面讀出毫升（ml）。</span>
+                    </div>
+                </div>
+
+                <button onclick="restartAll()" class="btn-3d w-full bg-gradient-to-b from-sky-500 to-sky-700 text-white font-black text-base py-3.5 rounded-2xl flex items-center justify-center gap-2">
+                    <span>🔄</span><span>再玩一次挑戰最高分</span>
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 浮動即時回饋提示 -->
+    <div id="toastBanner" class="fixed top-16 left-1/2 -translate-x-1/2 bg-slate-900/95 text-white border-2 border-sky-400 font-black text-xs sm:text-sm px-5 py-2.5 rounded-full shadow-xl z-50 transition-all duration-300 opacity-0 pointer-events-none">
+        提示訊息
+    </div>
+
+    <script>
+        /* ==================== Web Audio API 清脆實驗室音效引擎 ==================== */
+        let audioCtx = null;
+        let isMuted = false;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function toggleMute() {
+            initAudio();
+            isMuted = !isMuted;
+            document.getElementById('muteBtn').textContent = isMuted ? '🔇' : '🔊';
+        }
+
+        function playTone(freq, type = 'sine', duration = 0.14, delay = 0, gainVal = 0.14) {
+            if (isMuted) return;
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+            gain.gain.setValueAtTime(gainVal, audioCtx.currentTime + delay);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(audioCtx.currentTime + delay);
+            osc.stop(audioCtx.currentTime + delay + duration);
+        }
+
+        function playSFX(type) {
+            if (isMuted) return;
+            if (type === 'tap') playTone(520, 'sine', 0.08);
+            if (type === 'pour') {
+                playTone(420, 'sine', 0.09, 0, 0.12);
+                playTone(580, 'sine', 0.11, 0.05, 0.12);
+                playTone(760, 'sine', 0.13, 0.1, 0.12);
+            }
+            if (type === 'drip') {
+                playTone(620 + Math.random() * 240, 'sine', 0.06, 0, 0.08);
+            }
+            if (type === 'correct') {
+                playTone(523.25, 'sine', 0.13, 0);
+                playTone(659.25, 'sine', 0.13, 0.09);
+                playTone(783.99, 'sine', 0.22, 0.18);
+            }
+            if (type === 'wrong') {
+                playTone(210, 'triangle', 0.15, 0);
+                playTone(170, 'triangle', 0.22, 0.11);
+            }
+            if (type === 'win') {
+                [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 'sine', 0.22, i * 0.11));
+            }
+        }
+
+        /* ==================== 全域狀態與導覽 ==================== */
+        let totalStars = 0;
+        let activeLevel = 0;
+
+        function addStars(n) {
+            totalStars += n;
+            document.getElementById('starDisplay').textContent = totalStars;
+            document.getElementById('finalStarCount').textContent = totalStars;
+        }
+
+        function showToast(msg, ms = 1800) {
+            const el = document.getElementById('toastBanner');
+            el.textContent = msg;
+            el.classList.remove('opacity-0');
+            el.classList.add('opacity-100');
+            clearTimeout(el._t);
+            el._t = setTimeout(() => {
+                el.classList.remove('opacity-100');
+                el.classList.add('opacity-0');
+            }, ms);
+        }
+
+        function setGuide(icon, text) {
+            document.getElementById('guideIcon').textContent = icon;
+            document.getElementById('guideText').textContent = text;
+        }
+
+        function showScreen(id) {
+            ['screen-home', 'screen-level1', 'screen-level2', 'screen-level3', 'screen-level4', 'screen-victory'].forEach(s => {
+                document.getElementById(s).classList.add('hidden');
+            });
+            document.getElementById(id).classList.remove('hidden');
+
+            const isHome = id === 'screen-home';
+            const isWin = id === 'screen-victory';
+            document.getElementById('homeBtn').classList.toggle('hidden', isHome);
+            document.getElementById('progressWrap').classList.toggle('hidden', isHome || isWin);
+            document.getElementById('guideBanner').classList.toggle('hidden', isHome || isWin);
+        }
+
+        function goHome() {
+            playSFX('tap');
+            clearInterval(l4TimerInterval);
+            stopBeakerPour();
+            showScreen('screen-home');
+        }
+
+        function startGame() {
+            initAudio();
+            playSFX('correct');
+            startLevel(1);
+        }
+
+        function restartAll() {
+            totalStars = 0;
+            document.getElementById('starDisplay').textContent = '0';
+            startLevel(1);
+        }
+
+        function startLevel(lvl) {
+            initAudio();
+            playSFX('tap');
+            clearInterval(l4TimerInterval);
+            stopBeakerPour();
+            activeLevel = lvl;
+            document.getElementById('progressBar').style.width = `${lvl * 25}%`;
+
+            if (lvl === 1) {
+                initLevel1();
+                showScreen('screen-level1');
+            } else if (lvl === 2) {
+                initLevel2();
+                showScreen('screen-level2');
+            } else if (lvl === 3) {
+                initLevel3();
+                showScreen('screen-level3');
+            } else if (lvl === 4) {
+                initLevel4();
+                showScreen('screen-level4');
+            }
+        }
+
+        /* ==================== 關卡一邏輯：自訂單位倒水實驗室 ==================== */
+        // 對應工作紙第1頁第2題（A=8杯, B=6杯, C=7杯）與第2頁第3題（P=5杯, Q=4杯, R=6杯）
+        const l1Tasks = [
+            {
+                title: '實驗 1 / 3：比較容器 A、B、C（工作紙第1頁）',
+                unitName: '杯',
+                unitEmoji: '🥛',
+                containers: [
+                    { id: 'A', name: '橙色量杯 A', capacity: 8, color: '#F97316', shape: 'cup' },
+                    { id: 'B', name: '綠色高筒 B', capacity: 6, color: '#84CC16', shape: 'cylinder' },
+                    { id: 'C', name: '藍色淺碗 C', capacity: 7, color: '#38BDF8', shape: 'bowl' }
+                ],
+                correctOrder: ['B', 'C', 'A'], // 6 < 7 < 8
+                prompt: '把以上容器依容量【由小至大】排列（點擊依序填入）：'
+            },
+            {
+                title: '實驗 2 / 3：比較水壺 P、Q、R（工作紙第2頁）',
+                unitName: '杯',
+                unitEmoji: '☕',
+                containers: [
+                    { id: 'P', name: '圓肩瓶 P', capacity: 5, color: '#64748B', shape: 'bottle' },
+                    { id: 'Q', name: '細頸瓶 Q', capacity: 4, color: '#0EA5E9', shape: 'flask' },
+                    { id: 'R', name: '大圓缸 R', capacity: 6, color: '#14B8A6', shape: 'fishbowl' }
+                ],
+                correctOrder: ['Q', 'P', 'R'], // 4 < 5 < 6
+                prompt: '把以上容器依容量【由小至大】排列（最小 ➔ 最大）：'
+            }
+        ];
+
+        let l1SubIndex = 0;
+        let l1SelectedContainer = 'A';
+        let l1PouredCounts = {};
+        let l1UserOrder = [];
+        let l1DetectiveStep = 0;
+
+        function initLevel1() {
+            l1SubIndex = 0;
+            l1DetectiveStep = 0;
+            document.getElementById('l1-nextLevelBtn').classList.add('hidden');
+            document.getElementById('l1-pouringMode').classList.remove('hidden');
+            document.getElementById('l1-detectiveMode').classList.add('hidden');
+            loadL1PouringTask(0);
+        }
+
+        function loadL1PouringTask(idx) {
+            const task = l1Tasks[idx];
+            document.getElementById('l1-subBadge').textContent = `實驗 ${idx + 1} / 3`;
+            setGuide('🫗', '點擊上方容器選取它，再按「倒出一杯水」測量每個容器能裝幾杯水！');
+
+            l1PouredCounts = {};
+            task.containers.forEach(c => l1PouredCounts[c.id] = 0);
+            l1SelectedContainer = task.containers[0].id;
+            l1UserOrder = [];
+
+            renderL1Containers();
+            updateL1PourDisplay();
+            renderL1OrderControls();
+        }
+
+        function renderL1Containers() {
+            const task = l1Tasks[l1SubIndex];
+            const row = document.getElementById('l1-containersRow');
+            row.innerHTML = '';
+
+            task.containers.forEach(c => {
+                const isSelected = l1SelectedContainer === c.id;
+                const count = l1PouredCounts[c.id];
+                const isDone = count === c.capacity;
+                const fillRatio = Math.max(0, (c.capacity - count) / c.capacity);
+
+                const card = document.createElement('button');
+                card.className = `rounded-2xl p-2 flex flex-col items-center transition active:scale-95 ${
+                    isSelected
+                        ? 'bg-white border-2 border-sky-500 ring-4 ring-sky-200 shadow-md'
+                        : 'bg-white/80 border-2 border-slate-200 hover:border-sky-300'
+                }`;
+                card.onclick = () => {
+                    playSFX('tap');
+                    l1SelectedContainer = c.id;
+                    renderL1Containers();
+                    updateL1PourDisplay();
+                };
+
+                const waterH = Math.round(44 * fillRatio);
+                const waterY = 64 - waterH;
+
+                card.innerHTML = `
+                    <div class="text-[11px] font-black text-slate-800 mb-1">${c.name}</div>
+                    <svg viewBox="0 0 80 76" class="w-16 h-16">
+                        <rect x="18" y="14" width="44" height="52" rx="8" fill="#F1F5F9" stroke="${c.color}" stroke-width="3"/>
+                        <rect x="20" y="${waterY}" width="40" height="${waterH}" rx="4" fill="#38BDF8" fill-opacity="0.78" class="transition-all duration-300"/>
+                        <text x="40" y="45" font-size="18" font-weight="900" fill="#0F172A" text-anchor="middle">${c.id}</text>
+                    </svg>
+                    <div class="mt-1 text-xs font-black px-2 py-0.5 rounded-full ${
+                        isDone ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-slate-100 text-slate-600'
+                    }">
+                        ${isDone ? `✅ ${count} ${task.unitName}` : `已倒 ${count} ${task.unitName}`}
+                    </div>
+                `;
+                row.appendChild(card);
+            });
+        }
+
+        function updateL1PourDisplay() {
+            const task = l1Tasks[l1SubIndex];
+            const c = task.containers.find(item => item.id === l1SelectedContainer);
+            const count = l1PouredCounts[c.id];
+            const isFull = count >= c.capacity;
+
+            document.getElementById('l1-activeLabel').textContent = `正在量度：【${c.name}】`;
+            document.getElementById('l1-cupCounter').textContent = isFull ? `共可注滿 ${count} ${task.unitName}！` : `已倒出 ${count} ${task.unitName}`;
+
+            const grid = document.getElementById('l1-cupsGrid');
+            if (count === 0) {
+                grid.innerHTML = `<span class="text-[11px] text-slate-400 font-bold">點擊下方藍色按鈕把水倒出來量度吧！</span>`;
+            } else {
+                let html = '';
+                for (let i = 0; i < count; i++) {
+                    html += `<span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-sky-100 border border-sky-400 text-sm animate-pop">${task.unitEmoji}</span>`;
+                }
+                grid.innerHTML = html;
+            }
+
+            const pourBtn = document.getElementById('l1-pourBtn');
+            if (isFull) {
+                pourBtn.disabled = true;
+                pourBtn.classList.add('opacity-50', 'pointer-events-none');
+                pourBtn.innerHTML = `<span>✅</span><span>${c.name} 的水已全部倒完（${count} ${task.unitName}）</span>`;
+            } else {
+                pourBtn.disabled = false;
+                pourBtn.classList.remove('opacity-50', 'pointer-events-none');
+                pourBtn.innerHTML = `<span>🫗</span><span>從 ${c.id} 倒出一${task.unitName}水！</span>`;
+            }
+        }
+
+        function pourOneUnit() {
+            const task = l1Tasks[l1SubIndex];
+            const c = task.containers.find(item => item.id === l1SelectedContainer);
+            if (l1PouredCounts[c.id] >= c.capacity) return;
+
+            playSFX('pour');
+            l1PouredCounts[c.id]++;
+            renderL1Containers();
+            updateL1PourDisplay();
+
+            // 檢查是否全部量完
+            const allMeasured = task.containers.every(item => l1PouredCounts[item.id] === item.capacity);
+            if (allMeasured) {
+                showToast('🎉 三個容器都量完啦！請在下方依容量由小至大排列！', 2400);
+                setGuide('🧠', '三個容器的杯數都量出來了！現在請依容量【由小至大】點擊字母排序！');
+            }
+        }
+
+        function renderL1OrderControls() {
+            const task = l1Tasks[l1SubIndex];
+            document.getElementById('l1-questionPrompt').textContent = task.prompt;
+
+            const slotsEl = document.getElementById('l1-orderSlots');
+            slotsEl.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                const val = l1UserOrder[i] || '？';
+                const slot = document.createElement('div');
+                slot.className = `w-14 h-12 rounded-xl border-2 flex items-center justify-center font-black text-lg ${
+                    l1UserOrder[i]
+                        ? 'bg-sky-600 text-white border-sky-800 shadow-sm animate-pop'
+                        : 'bg-white text-slate-400 border-dashed border-amber-400'
+                }`;
+                slot.textContent = val;
+                slotsEl.appendChild(slot);
+
+                if (i < 2) {
+                    const arrow = document.createElement('span');
+                    arrow.className = 'font-black text-amber-700 text-sm';
+                    arrow.textContent = '<';
+                    slotsEl.appendChild(arrow);
+                }
+            }
+
+            const choicesEl = document.getElementById('l1-choiceBtns');
+            choicesEl.innerHTML = '';
+            task.containers.forEach(c => {
+                const used = l1UserOrder.includes(c.id);
+                const btn = document.createElement('button');
+                btn.className = `px-5 py-2.5 rounded-xl font-black text-base border-2 transition ${
+                    used
+                        ? 'bg-slate-200 text-slate-400 border-slate-300 pointer-events-none'
+                        : 'bg-white hover:bg-sky-50 text-slate-900 border-sky-400 shadow-sm active:scale-95'
+                }`;
+                btn.textContent = `容器 ${c.id}`;
+                btn.onclick = () => selectOrderItem(c.id);
+                choicesEl.appendChild(btn);
+            });
+
+            if (l1UserOrder.length > 0) {
+                const clearBtn = document.createElement('button');
+                clearBtn.className = 'px-3 py-2.5 rounded-xl font-black text-xs bg-rose-100 text-rose-700 border border-rose-300 active:scale-95';
+                clearBtn.textContent = '重選';
+                clearBtn.onclick = () => {
+                    playSFX('tap');
+                    l1UserOrder = [];
+                    renderL1OrderControls();
+                };
+                choicesEl.appendChild(clearBtn);
+            }
+        }
+
+        function selectOrderItem(id) {
+            const task = l1Tasks[l1SubIndex];
+            const allMeasured = task.containers.every(item => l1PouredCounts[item.id] === item.capacity);
+            if (!allMeasured) {
+                playSFX('wrong');
+                showToast('請先倒水把三個容器的杯數都量出來喔！');
+                return;
+            }
+
+            playSFX('tap');
+            l1UserOrder.push(id);
+            renderL1OrderControls();
+
+            if (l1UserOrder.length === 3) {
+                const isCorrect = l1UserOrder.every((val, idx) => val === task.correctOrder[idx]);
+                if (isCorrect) {
+                    playSFX('correct');
+                    addStars(4);
+                    showToast('✅ 排列完全正確！容量由小至大就是這樣！');
+                    setTimeout(() => {
+                        if (l1SubIndex === 0) {
+                            l1SubIndex = 1;
+                            loadL1PouringTask(1);
+                        } else {
+                            startL1Detective();
+                        }
+                    }, 1000);
+                } else {
+                    playSFX('wrong');
+                    document.getElementById('l1-answerBox').classList.add('animate-shake');
+                    setTimeout(() => document.getElementById('l1-answerBox').classList.remove('animate-shake'), 400);
+                    showToast('順序不對喔！杯數越少代表容量越小，再試一次！');
+                    l1UserOrder = [];
+                    renderL1OrderControls();
+                }
+            }
+        }
+
+        // 子任務 3：偵探陷阱題（工作紙第2、3頁：杯子大小不同）
+        const detectiveQuestions = [
+            {
+                prompt: '偵探問題 1：我們【可以 / 不可以】直接比較飲品 A 和 B 的容量？為甚麼？',
+                options: [
+                    { text: '不可以，因為兩種杯子的容量【不相同】', correct: true },
+                    { text: '可以，因為 5 個杯子一定比 4 個杯子多', correct: false }
+                ]
+            },
+            {
+                prompt: '偵探問題 2：如果粉紅大水杯的容量比藍色小水杯大，那麼哪一盒飲品的容量較大？',
+                options: [
+                    { text: '飲品 B 的容量較大（杯子較大，而且又倒滿了 5 杯！）', correct: true },
+                    { text: '飲品 A 的容量較大', correct: false }
+                ]
+            }
+        ];
+
+        function startL1Detective() {
+            document.getElementById('l1-subBadge').textContent = '實驗 3 / 3';
+            document.getElementById('l1-pouringMode').classList.add('hidden');
+            document.getElementById('l1-detectiveMode').classList.remove('hidden');
+            l1DetectiveStep = 0;
+            renderDetectiveQuestion();
+            setGuide('🕵️', '小心陷阱！觀察左邊藍色小杯與右邊粉紅大杯，回答兩個偵探問題！');
+        }
+
+        function renderDetectiveQuestion() {
+            const q = detectiveQuestions[l1DetectiveStep];
+            document.getElementById('l1-detectivePrompt').textContent = q.prompt;
+            const box = document.getElementById('l1-detectiveOptions');
+            box.innerHTML = '';
+
+            q.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full bg-sky-50 hover:bg-sky-100 border-2 border-sky-300 p-3 rounded-xl text-left font-black text-slate-800 text-xs sm:text-sm active:scale-98 transition';
+                btn.textContent = opt.text;
+                btn.onclick = () => {
+                    if (opt.correct) {
+                        playSFX('correct');
+                        addStars(3);
+                        if (l1DetectiveStep === 0) {
+                            l1DetectiveStep = 1;
+                            showToast('✅ 答對了！量度單位不同時不能直接比較！');
+                            renderDetectiveQuestion();
+                        } else {
+                            playSFX('win');
+                            box.innerHTML = `<div class="bg-emerald-100 border-2 border-emerald-400 text-emerald-900 p-3 rounded-xl text-xs font-black text-center">🎉 太聰明了！你破解了工作紙上的「不同自訂單位」大陷阱！</div>`;
+                            document.getElementById('l1-nextLevelBtn').classList.remove('hidden');
+                        }
+                    } else {
+                        playSFX('wrong');
+                        btn.classList.add('animate-shake', 'border-rose-500', 'bg-rose-50');
+                        setTimeout(() => btn.classList.remove('animate-shake', 'border-rose-500', 'bg-rose-50'), 400);
+                        showToast('再想一想！兩個杯子的大小一樣嗎？');
+                    }
+                };
+                box.appendChild(btn);
+            });
+        }
+
+        /* ==================== 關卡二邏輯：容器等量代換大挑戰 ==================== */
+        let l2ConvertedCount = 0;
+        let l2Solved = false;
+
+        function initLevel2() {
+            l2ConvertedCount = 0;
+            l2Solved = false;
+            document.getElementById('l2-cupSum').textContent = '0';
+            document.getElementById('l2-canDisplay').textContent = '⬜ ⬜';
+            document.getElementById('l2-explainBox').classList.add('hidden');
+            document.querySelectorAll('.l2-bottle-btn').forEach(btn => {
+                btn.disabled = false;
+                btn.classList.remove('opacity-40', 'pointer-events-none');
+            });
+            setGuide('🔄', '1 個大鍋 = 4 個水瓶。點擊水瓶把水倒進鐵罐，看看能注滿幾個鐵罐！');
+        }
+
+        function convertBottle(idx, btnEl) {
+            if (btnEl.disabled) return;
+            playSFX('pour');
+            btnEl.disabled = true;
+            btnEl.classList.add('opacity-40', 'pointer-events-none');
+
+            l2ConvertedCount++;
+            const cups = l2ConvertedCount * 4;
+            document.getElementById('l2-cupSum').textContent = cups;
+
+            if (l2ConvertedCount < 2) {
+                document.getElementById('l2-canDisplay').textContent = '⏳ ⬜ (半罐)';
+            } else if (l2ConvertedCount === 2) {
+                document.getElementById('l2-canDisplay').textContent = '🥫 ⬜ (滿1罐)';
+            } else if (l2ConvertedCount === 3) {
+                document.getElementById('l2-canDisplay').textContent = '🥫 ⏳ (1罐半)';
+            } else {
+                document.getElementById('l2-canDisplay').textContent = '🥫 🥫 (滿2罐！)';
+                showToast('💡 16 杯水剛好注滿 2 個鐵罐！快點選正確答案吧！');
+            }
+        }
+
+        function checkLevel2Answer(val, btnEl) {
+            if (l2Solved) return;
+            if (val === 2) {
+                l2Solved = true;
+                playSFX('win');
+                addStars(6);
+                btnEl.classList.add('bg-emerald-500', 'text-white', 'border-emerald-700');
+                document.getElementById('l2-explainBox').classList.remove('hidden');
+                setGuide('🎉', '太厲害了！透過「杯」作中間單位，輕鬆算出 1 個大鍋 = 2 個鐵罐！');
+            } else {
+                playSFX('wrong');
+                btnEl.classList.add('animate-shake', 'border-rose-500', 'bg-rose-50');
+                setTimeout(() => btnEl.classList.remove('animate-shake', 'border-rose-500', 'bg-rose-50'), 400);
+                showToast('先點擊上方 4 個水瓶換算成杯數，看看能裝滿幾個 8 杯的鐵罐！');
+            }
+        }
+
+        /* ==================== 關卡三邏輯：魔法量杯調配師（工作紙第5-10頁全部5種刻度） ==================== */
+        const beakerLevels = [
+            {
+                max: 100,
+                majorStep: 20,
+                minorStep: 10,
+                readValue: 70,
+                pourTarget: 40,
+                liquidGrad: 'url(#liquidGreenGrad)',
+                meniscusColor: '#BEF264',
+                hint: '最大刻度 100ml，兩數字之間分 2 小格，每小格代表 10ml。',
+                options: [60, 70, 80, 65]
+            },
+            {
+                max: 400,
+                majorStep: 100,
+                minorStep: 50,
+                readValue: 250,
+                pourTarget: 350,
+                liquidGrad: 'url(#liquidGreenGrad)',
+                meniscusColor: '#BEF264',
+                hint: '最大刻度 400ml，100 與 200 之間分 2 小格，每小格代表 50ml。',
+                options: [200, 210, 250, 300]
+            },
+            {
+                max: 50,
+                majorStep: 10,
+                minorStep: 5,
+                readValue: 15,
+                pourTarget: 45,
+                liquidGrad: 'url(#liquidAmberGrad)',
+                meniscusColor: '#FDE68A',
+                hint: '最大刻度 50ml，10 與 20 之間分 2 小格，每小格代表 5ml。',
+                options: [10, 15, 20, 25]
+            },
+            {
+                max: 600,
+                majorStep: 100,
+                minorStep: 50,
+                readValue: 550,
+                pourTarget: 450,
+                liquidGrad: 'url(#waterBlueGrad)',
+                meniscusColor: '#7DD3FC',
+                hint: '最大刻度 600ml，500 與 600 之間分 2 小格，每小格代表 50ml。',
+                options: [500, 505, 550, 600]
+            },
+            {
+                max: 1000,
+                majorStep: 200,
+                minorStep: 100,
+                readValue: 900,
+                pourTarget: 600,
+                liquidGrad: 'url(#liquidGreenGrad)',
+                meniscusColor: '#BEF264',
+                hint: '最大刻度 1000ml，800 與 1000 之間分 2 小格，每小格代表 100ml。',
+                options: [800, 850, 900, 1000]
+            }
+        ];
+
+        let l3Index = 0;
+        let l3CurrentLiquid = 0;
+        let l3PourInterval = null;
+
+        function initLevel3() {
+            l3Index = 0;
+            loadBeakerChallenge(0);
+        }
+
+        function generateBeakerSVG(cfg, currentMl, isPouring = false) {
+            const topY = 24;
+            const bottomY = 186;
+            const usableH = bottomY - topY;
+            const ratio = Math.min(1, Math.max(0, currentMl / cfg.max));
+            const liquidH = usableH * ratio;
+            const surfaceY = bottomY - liquidH;
+
+            let ticksSVG = '';
+            for (let v = cfg.minorStep; v <= cfg.max; v += cfg.minorStep) {
+                const y = bottomY - (v / cfg.max) * usableH;
+                const isMajor = v % cfg.majorStep === 0;
+                const lineEnd = isMajor ? 62 : 53;
+                ticksSVG += `<line x1="40" y1="${y}" x2="${lineEnd}" y2="${y}" stroke="#0F172A" stroke-width="${isMajor ? 2.4 : 1.6}"/>`;
+                if (isMajor) {
+                    const label = v === cfg.max ? `${v}ml` : `${v}`;
+                    ticksSVG += `<text x="66" y="${y + 4}" font-size="12" font-weight="900" fill="#0F172A">${label}</text>`;
+                }
+            }
+
+            const streamSVG = isPouring
+                ? `<line x1="85" y1="0" x2="85" y2="${surfaceY}" stroke="#38BDF8" stroke-width="5" stroke-linecap="round" class="water-flow-line"/>`
+                : '';
+
+            const liquidSVG = currentMl > 0
+                ? `<rect x="26" y="${surfaceY}" width="118" height="${liquidH}" fill="${cfg.liquidGrad}"/>
+                   <ellipse cx="85" cy="${surfaceY}" rx="59" ry="4.5" fill="${cfg.meniscusColor}"/>`
+                : '';
+
+            return `
+                <svg viewBox="0 0 170 210" class="w-40 h-56" filter="url(#softShadow)">
+                    ${streamSVG}
+                    <!-- 量杯背壁 -->
+                    <path d="M16 16 L24 186 Q24 194 34 194 L136 194 Q146 194 146 186 L154 16 Z" fill="#FFFFFF" fill-opacity="0.5"/>
+                    <!-- 液體層 -->
+                    ${liquidSVG}
+                    <!-- 玻璃反光與外框 -->
+                    <path d="M14 14 L24 186 Q24 194 34 194 L136 194 Q146 194 146 186 L156 14" fill="url(#glassReflect)" stroke="#334155" stroke-width="3.5" stroke-linejoin="round"/>
+                    <!-- 刻度線與數字 -->
+                    ${ticksSVG}
+                </svg>
+            `;
+        }
+
+        function loadBeakerChallenge(idx) {
+            const cfg = beakerLevels[idx];
+            document.getElementById('l3-progressTag').textContent = `量杯 ${idx + 1} / ${beakerLevels.length}`;
+            document.getElementById('l3-scaleHint').textContent = cfg.hint;
+            document.getElementById('l3-modeBadge').textContent = '步驟 1：讀取液體容量';
+            document.getElementById('l3-modeBadge').className = 'bg-amber-100 border border-amber-300 text-amber-900 font-black text-[11px] px-2.5 py-1 rounded-full text-center';
+
+            document.getElementById('l3-readControls').classList.remove('hidden');
+            document.getElementById('l3-pourControls').classList.add('hidden');
+
+            document.getElementById('l3-beakerContainer').innerHTML = generateBeakerSVG(cfg, cfg.readValue, false);
+            setGuide('🧪', `觀察第 ${idx + 1} 個量杯！看看液面停在哪一條刻度線上？`);
+
+            const optBox = document.getElementById('l3-readOptions');
+            optBox.innerHTML = '';
+            cfg.options.forEach(val => {
+                const btn = document.createElement('button');
+                btn.className = 'bg-white hover:bg-sky-50 border-2 border-sky-300 font-black text-slate-900 py-3 rounded-2xl text-base shadow-sm active:scale-95 transition';
+                btn.textContent = `${val} ml`;
+                btn.onclick = () => checkBeakerRead(val, btn);
+                optBox.appendChild(btn);
+            });
+        }
+
+        function checkBeakerRead(val, btnEl) {
+            const cfg = beakerLevels[l3Index];
+            if (val === cfg.readValue) {
+                playSFX('correct');
+                addStars(3);
+                showToast(`✅ 讀數完全正確，就是 ${val} ml！接著換你親手調配！`);
+
+                // 進入步驟 2：按住注水任務
+                document.getElementById('l3-readControls').classList.add('hidden');
+                document.getElementById('l3-pourControls').classList.remove('hidden');
+                document.getElementById('l3-modeBadge').textContent = '步驟 2：親手按住注水';
+                document.getElementById('l3-modeBadge').className = 'bg-emerald-100 border border-emerald-400 text-emerald-900 font-black text-[11px] px-2.5 py-1 rounded-full text-center';
+                document.getElementById('l3-pourTargetPrompt').innerHTML = `🎯 調配任務：請按住下方按鈕，精準注入 <span class="text-emerald-700 text-lg font-black">${cfg.pourTarget} ml</span>！`;
+
+                l3CurrentLiquid = 0;
+                document.getElementById('l3-beakerContainer').innerHTML = generateBeakerSVG(cfg, 0, false);
+                setGuide('💧', `按住綠色按鈕開始注水，到達 ${cfg.pourTarget} ml 時立刻放開手指！`);
+            } else {
+                playSFX('wrong');
+                btnEl.classList.add('animate-shake', 'border-rose-500', 'bg-rose-50');
+                setTimeout(() => btnEl.classList.remove('animate-shake', 'border-rose-500', 'bg-rose-50'), 400);
+                showToast('刻度看錯囉！先看清一小格代表多少 ml 再數一數！');
+            }
+        }
+
+        function startBeakerPour(e) {
+            if (e) e.preventDefault();
+            initAudio();
+            const cfg = beakerLevels[l3Index];
+            if (l3PourInterval) return;
+
+            const stepInc = cfg.minorStep / 5; // 每次更新增加 1/5 小格，流暢又容易對準
+            l3PourInterval = setInterval(() => {
+                l3CurrentLiquid = Math.min(cfg.max, l3CurrentLiquid + stepInc);
+                playSFX('drip');
+                document.getElementById('l3-beakerContainer').innerHTML = generateBeakerSVG(cfg, l3CurrentLiquid, true);
+                if (l3CurrentLiquid >= cfg.max) {
+                    stopBeakerPour();
+                }
+            }, 65);
+        }
+
+        function stopBeakerPour() {
+            if (!l3PourInterval) return;
+            clearInterval(l3PourInterval);
+            l3PourInterval = null;
+
+            const cfg = beakerLevels[l3Index];
+            // 自動吸附至最近的半小格方便兒童判定
+            const snapped = Math.round(l3CurrentLiquid / (cfg.minorStep / 2)) * (cfg.minorStep / 2);
+            l3CurrentLiquid = snapped;
+            document.getElementById('l3-beakerContainer').innerHTML = generateBeakerSVG(cfg, l3CurrentLiquid, false);
+
+            if (Math.abs(l3CurrentLiquid - cfg.pourTarget) <= cfg.minorStep * 0.4) {
+                playSFX('win');
+                addStars(3);
+                showToast(`🎉 精準無誤！成功調配出 ${cfg.pourTarget} ml！`);
+                setTimeout(() => {
+                    if (l3Index < beakerLevels.length - 1) {
+                        l3Index++;
+                        loadBeakerChallenge(l3Index);
+                    } else {
+                        startLevel(4);
+                    }
+                }, 1050);
+            } else if (l3CurrentLiquid > cfg.pourTarget) {
+                playSFX('wrong');
+                showToast(`倒太多了（目前約 ${Math.round(l3CurrentLiquid)} ml），按「倒空重來」再試一次！`);
+            } else {
+                showToast(`目前約 ${Math.round(l3CurrentLiquid)} ml，還沒到 ${cfg.pourTarget} ml，繼續按住注水！`);
+            }
+        }
+
+        function resetPourBeaker() {
+            playSFX('tap');
+            stopBeakerPour();
+            l3CurrentLiquid = 0;
+            const cfg = beakerLevels[l3Index];
+            document.getElementById('l3-beakerContainer').innerHTML = generateBeakerSVG(cfg, 0, false);
+        }
+
+        /* ==================== 關卡四邏輯：容量快問快答大考驗 ==================== */
+        const speedQuizPool = [
+            {
+                visualHTML: generateMiniBeaker(100, 20, 10, 30, '#A3E635'),
+                question: '這個 100ml 量杯內的液體是多少？',
+                options: ['20 ml', '30 ml', '40 ml', '25 ml'],
+                answer: '30 ml'
+            },
+            {
+                visualHTML: generateMiniBeaker(50, 10, 5, 25, '#FBBF24'),
+                question: '這個 50ml 量杯內的液體是多少？',
+                options: ['20 ml', '25 ml', '30 ml', '35 ml'],
+                answer: '25 ml'
+            },
+            {
+                visualHTML: generateMiniBeaker(400, 100, 50, 150, '#A3E635'),
+                question: '這個 400ml 量杯內的液體是多少？',
+                options: ['100 ml', '150 ml', '200 ml', '250 ml'],
+                answer: '150 ml'
+            },
+            {
+                visualHTML: generateMiniBeaker(600, 100, 50, 450, '#38BDF8'),
+                question: '這個 600ml 量杯內的液體是多少？',
+                options: ['400 ml', '450 ml', '500 ml', '550 ml'],
+                answer: '450 ml'
+            },
+            {
+                visualHTML: generateMiniBeaker(1000, 200, 100, 300, '#A3E635'),
+                question: '這個 1000ml 量杯內的液體是多少？',
+                options: ['200 ml', '250 ml', '300 ml', '400 ml'],
+                answer: '300 ml'
+            },
+            {
+                visualHTML: `<div class="flex items-center gap-4 text-3xl bg-white px-4 py-3 rounded-2xl border border-sky-200">
+                                <span>🪣 A = 12 碗</span><span>🆚</span><span>🪣 B = 9 碗</span>
+                             </div>`,
+                question: '水桶 A 可注滿 12 個相同的碗，水桶 B 可注滿 9 個碗，哪個水桶容量較大？',
+                options: ['水桶 A 容量較大', '水桶 B 容量較大', '兩個一樣大', '無法比較'],
+                answer: '水桶 A 容量較大'
+            }
+        ];
+
+        function generateMiniBeaker(max, major, minor, val, color) {
+            const topY = 14, bottomY = 114, h = bottomY - topY;
+            const liqH = (val / max) * h;
+            const surfY = bottomY - liqH;
+            let ticks = '';
+            for (let v = minor; v <= max; v += minor) {
+                const y = bottomY - (v / max) * h;
+                const isMaj = v % major === 0;
+                ticks += `<line x1="28" y1="${y}" x2="${isMaj ? 44 : 37}" y2="${y}" stroke="#0F172A" stroke-width="${isMaj ? 2 : 1.2}"/>`;
+                if (isMaj) {
+                    ticks += `<text x="47" y="${y + 3.5}" font-size="9.5" font-weight="900" fill="#0F172A">${v}</text>`;
+                }
+            }
+            return `
+                <svg viewBox="0 0 115 128" class="w-28 h-28">
+                    <rect x="18" y="${surfY}" width="76" height="${liqH}" fill="${color}" fill-opacity="0.85"/>
+                    <path d="M12 10 L18 114 Q18 120 25 120 L87 120 Q94 120 94 114 L100 10" fill="none" stroke="#334155" stroke-width="2.8"/>
+                    ${ticks}
+                </svg>
+            `;
+        }
+
+        let l4Idx = 0;
+        let l4Combo = 0;
+        let l4TimeLeft = 100;
+        let l4TimerInterval = null;
+        let l4Locked = false;
+
+        function initLevel4() {
+            l4Idx = 0;
+            l4Combo = 0;
+            document.getElementById('l4-combo').classList.add('hidden');
+            setGuide('⚡', '終極快問快答！在計時條結束前選出正確容量，累積連勝獎勵！');
+            loadSpeedQuiz(0);
+        }
+
+        function loadSpeedQuiz(idx) {
+            l4Locked = false;
+            const q = speedQuizPool[idx];
+            document.getElementById('l4-qTag').textContent = `第 ${idx + 1} / ${speedQuizPool.length} 題`;
+            document.getElementById('l4-visual').innerHTML = q.visualHTML;
+            document.getElementById('l4-questionText').textContent = q.question;
+
+            const box = document.getElementById('l4-options');
+            box.innerHTML = '';
+            q.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'bg-white hover:bg-purple-50 border-2 border-purple-300 font-black text-slate-900 py-3 px-2 rounded-2xl text-sm shadow-sm active:scale-95 transition';
+                btn.textContent = opt;
+                btn.onclick = () => answerSpeedQuiz(opt, btn);
+                box.appendChild(btn);
+            });
+
+            clearInterval(l4TimerInterval);
+            l4TimeLeft = 100;
+            document.getElementById('l4-timerBar').style.width = '100%';
+            l4TimerInterval = setInterval(() => {
+                l4TimeLeft -= 1.2;
+                document.getElementById('l4-timerBar').style.width = `${Math.max(0, l4TimeLeft)}%`;
+                if (l4TimeLeft <= 0) {
+                    clearInterval(l4TimerInterval);
+                    showToast('⏰ 時間到！繼續下一題加油！');
+                    advanceSpeedQuiz();
+                }
+            }, 150);
+        }
+
+        function answerSpeedQuiz(selected, btnEl) {
+            if (l4Locked) return;
+            const q = speedQuizPool[l4Idx];
+
+            if (selected === q.answer) {
+                l4Locked = true;
+                clearInterval(l4TimerInterval);
+                playSFX('correct');
+                l4Combo++;
+                const bonus = l4Combo >= 2 ? 4 : 3;
+                addStars(bonus);
+
+                btnEl.classList.remove('border-purple-300', 'bg-white');
+                btnEl.classList.add('border-emerald-600', 'bg-emerald-500', 'text-white');
+
+                if (l4Combo >= 2) {
+                    const comboEl = document.getElementById('l4-combo');
+                    comboEl.textContent = `🔥 連勝 x${l4Combo}`;
+                    comboEl.classList.remove('hidden');
+                }
+
+                setTimeout(advanceSpeedQuiz, 750);
+            } else {
+                playSFX('wrong');
+                l4Combo = 0;
+                document.getElementById('l4-combo').classList.add('hidden');
+                btnEl.classList.add('animate-shake', 'border-rose-500', 'bg-rose-50');
+                setTimeout(() => btnEl.classList.remove('animate-shake', 'border-rose-500', 'bg-rose-50'), 400);
+                showToast('再仔細看一次刻度或數量喔！');
+            }
+        }
+
+        function advanceSpeedQuiz() {
+            if (l4Idx < speedQuizPool.length - 1) {
+                l4Idx++;
+                loadSpeedQuiz(l4Idx);
+            } else {
+                playSFX('win');
+                showScreen('screen-victory');
+            }
+        }
+    </script>
+</body>
+</html>
